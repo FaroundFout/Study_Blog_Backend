@@ -1,0 +1,80 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: study-blog
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3306/study_blog?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:0}
+      timeout: ${REDIS_TIMEOUT:3000ms}
+  servlet:
+    multipart:
+      max-file-size: 256MB
+      max-request-size: 300MB
+  jackson:
+    default-property-inclusion: non_null
+    time-zone: Asia/Shanghai
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.example.studyblog.entity
+  global-config:
+    db-config:
+      logic-delete-field: isDeleted
+      logic-not-delete-value: 0
+      logic-delete-value: 1
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+  default-flat-param-object: true
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+
+study-blog:
+  jwt:
+    secret: ${JWT_SECRET:your-jwt-secret}
+    access-expire-seconds: ${JWT_ACCESS_EXPIRE_SECONDS:900}
+    refresh-expire-seconds: ${JWT_REFRESH_EXPIRE_SECONDS:604800}
+    issuer: ${JWT_ISSUER:study-blog}
+    refresh-cookie-name: ${JWT_REFRESH_COOKIE_NAME:study_blog_refresh_token}
+    refresh-cookie-path: ${JWT_REFRESH_COOKIE_PATH:/api/admin/auth}
+    refresh-cookie-secure: ${JWT_REFRESH_COOKIE_SECURE:true}
+    refresh-cookie-same-site: ${JWT_REFRESH_COOKIE_SAME_SITE:Lax}
+  bootstrap-admin:
+    enabled: ${BOOTSTRAP_ADMIN_ENABLED:false}
+    username: ${BOOTSTRAP_ADMIN_USERNAME:}
+    password: ${BOOTSTRAP_ADMIN_PASSWORD:}
+    nickname: ${BOOTSTRAP_ADMIN_NICKNAME:Administrator}
+    role: ${BOOTSTRAP_ADMIN_ROLE:ADMIN}
+  upload:
+    storage-type: ${UPLOAD_STORAGE_TYPE:local}
+    local-path: ./uploads
+    url-prefix: /uploads
+  oss:
+    endpoint: ${OSS_ENDPOINT:}
+    internal-endpoint: ${OSS_INTERNAL_ENDPOINT:}
+    bucket-name: ${OSS_BUCKET_NAME:}
+    public-base-url: ${OSS_PUBLIC_BASE_URL:}
+    access-key-id: ${ALIYUN_OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${ALIYUN_OSS_ACCESS_KEY_SECRET:}
+    dir-prefix: blog
+    use-internal-endpoint: false

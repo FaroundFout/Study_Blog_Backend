@@ -1,0 +1,12 @@
+target/
+uploads/
+.idea/
+*.iml
+cp.txt
+*.log
+.env
+.env.local
+.env.*.local
+sql/data.sql
+src/main/resources/application.yml
+frontend/
