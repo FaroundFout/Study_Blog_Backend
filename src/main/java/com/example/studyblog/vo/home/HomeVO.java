@@ -2,7 +2,6 @@ package com.example.studyblog.vo.home;
 
 import com.example.studyblog.vo.article.ArticleListVO;
 import com.example.studyblog.vo.diary.DiaryListVO;
-import com.example.studyblog.vo.friendlink.FriendLinkVO;
 import com.example.studyblog.vo.project.ProjectVO;
 import com.example.studyblog.vo.resource.ResourceCollectionVO;
 import com.example.studyblog.vo.site.SiteInfoVO;
@@ -18,5 +17,4 @@ public class HomeVO {
     private List<DiaryListVO> latestDiaries;
     private List<ProjectVO> featuredProjects;
     private List<ResourceCollectionVO> resourceCollections;
-    private List<FriendLinkVO> friendLinks;
 }

@@ -1,239 +1,169 @@
 # Study Blog Backend
 
-一个面向“个人学习日记 / 学习博客 / 项目展示”场景的后端项目，基于 `Java 17 + Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis + JWT` 实现，适合作为前后端分离博客站的后端 MVP。
+`study_blog` 是个人学习博客的后端服务，面向文章、学习日记、项目展示、资源导航和后台管理场景。当前后端基于 `Java 17 + Spring Boot 3 + MyBatis-Plus + MySQL 8 + Redis + JWT`，前端项目放在 [frontend](frontend) 目录中。
 
-## 1. 功能概览
+## 功能概览
 
-- 管理员登录、获取当前管理员信息、退出登录
-- 文章管理：分类、标签、搜索、归档、公开列表与详情
-- 学习日记：公开/私有、列表、详情、归档
-- 项目展示：项目列表、详情、推荐项目
-- 资源分享：资源分组、资源项、聚合返回
-- 友链管理：后台审核与公开展示
-- 站点配置：首页与关于页基础信息
-- 文件上传：支持本地存储和阿里云 OSS
-- 首页聚合：站点信息 + 最新内容 + 推荐项目 + 资源分组 + 友链
+- 公开站点接口：首页聚合、文章、学习日记、项目、资源、站点信息。
+- 后台管理接口：文章、分类、标签、日记、项目、资源分组、资源项、站点配置、首页音乐和媒体库。
+- 管理员鉴权：短期 access token + HttpOnly refresh cookie，刷新状态持久化到 `sys_user_refresh_token`。
+- 文件上传：支持本地 `uploads/` 和阿里云 OSS 两种存储模式。
+- 接口基础设施：统一响应、统一分页、参数校验、全局异常、逻辑删除、Knife4j/OpenAPI 文档。
 
-## 2. 技术栈
-
-- Java 17
-- Spring Boot 3.3.x
-- Maven
-- MySQL 8
-- Redis
-- MyBatis-Plus
-- JWT
-- Knife4j / OpenAPI 3
-- Lombok
-- Jakarta Validation
-
-## 3. 目录结构
-
-```text
-src/main/java/com/example/studyblog
-├── common
-├── controller
-│   ├── admin
-│   └── publicapi
-├── dto
-├── entity
-├── mapper
-├── service
-│   └── impl
-└── vo
-```
-
-## 4. 快速启动
-
-### 4.1 准备运行环境
-
-请先在本机或云服务器上手动安装并启动以下环境：
+## 运行环境
 
 - Java 17
 - Maven 3.9+
 - MySQL 8
 - Redis 6/7
 
-建议确认以下服务可访问：
+默认服务端口是 `8080`。本地开发通常需要先确认 MySQL `127.0.0.1:3306` 和 Redis `127.0.0.1:6379` 可访问。
 
-- MySQL：`127.0.0.1:3306`
-- Redis：`127.0.0.1:6379`
+## 目录结构
 
-### 4.2 初始化数据库
-
-1. 在 MySQL 中执行建库建表脚本：
-   - [schema.sql](/D:/study_blog/sql/schema.sql)
-2. 再执行初始化数据脚本：
-   - [data.sql](/D:/study_blog/sql/data.sql)
-
-如果数据库已经初始化过，并且你想把 `uploaded_file.file_path` 的字段注释改成更准确的 OSS 语义，再执行一次：
-
-- [alter_uploaded_file_file_path_comment.sql](/D:/study_blog/sql/alter_uploaded_file_file_path_comment.sql)
-
-### 4.3 修改配置
-
-配置文件位置：
-
-- [application.yml](/D:/study_blog/src/main/resources/application.yml)
-
-请按你的环境调整：
-
-- MySQL 地址、用户名、密码
-- Redis 地址、端口
-- JWT 密钥
-- 文件上传存储模式
-- OSS Bucket / Endpoint / 公网访问域名
-
-### 4.4 OSS 环境变量
-
-如果上传模式使用 `oss`，请通过环境变量注入 AccessKey，不要把密钥直接写进仓库。
-
-Windows PowerShell：
-
-```powershell
-$env:ALIYUN_OSS_ACCESS_KEY_ID="你的AccessKeyId"
-$env:ALIYUN_OSS_ACCESS_KEY_SECRET="你的AccessKeySecret"
+```text
+.
+├── frontend/                       # Next.js 前端项目
+├── sql/
+│   ├── schema.sql                  # 建表脚本
+│   ├── data.sql                    # 本地演示/初始化数据
+│   └── data.example.sql            # 示例数据备份
+├── src/main/java/com/example/studyblog/
+│   ├── common/                     # 配置、拦截器、统一响应、工具类
+│   ├── controller/                 # publicapi 与 admin 接口
+│   ├── dto/
+│   ├── entity/
+│   ├── mapper/
+│   ├── service/
+│   └── vo/
+└── src/main/resources/
+    ├── application.yml             # 默认配置
+    └── application-dev.yml         # 本地开发配置
 ```
 
-Linux / macOS：
+`CLAUDE.md` 和 `.claude/` 是 Claude 相关上下文，本次文档整理不维护它们。
+
+## 快速启动
+
+1. 初始化数据库：
+
+```sql
+source sql/schema.sql;
+source sql/data.sql;
+```
+
+2. 使用开发配置启动：
 
 ```bash
-export ALIYUN_OSS_ACCESS_KEY_ID="你的AccessKeyId"
-export ALIYUN_OSS_ACCESS_KEY_SECRET="你的AccessKeySecret"
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-### 4.5 启动项目
+3. 访问接口文档：
 
-开发调试可以直接运行：
+- Knife4j: `http://localhost:8080/doc.html`
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
 
-```bash
-mvn spring-boot:run
-```
-
-或者在 IDEA 中直接运行 `StudyBlogApplication`。
-
-生产部署更推荐：
+4. 打包运行：
 
 ```bash
 mvn clean package -DskipTests
 java -jar target/study-blog-1.0.0.jar
 ```
 
-### 4.6 默认访问地址
+## 配置说明
 
-- 服务地址：`http://localhost:8080`
-- Knife4j：`http://localhost:8080/doc.html`
-- Swagger UI：`http://localhost:8080/swagger-ui.html`
+默认配置位于 [src/main/resources/application.yml](src/main/resources/application.yml)，本地开发配置位于 [src/main/resources/application-dev.yml](src/main/resources/application-dev.yml)。生产环境建议使用环境变量覆盖敏感项和环境差异项。
 
-### 4.7 默认管理员账号
+常用变量：
+
+```bash
+DB_URL=jdbc:mysql://127.0.0.1:3306/study_blog?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+DB_USERNAME=root
+DB_PASSWORD=your-password
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+JWT_SECRET=replace-with-a-long-random-secret
+JWT_ACCESS_EXPIRE_SECONDS=900
+JWT_REFRESH_EXPIRE_SECONDS=604800
+JWT_REFRESH_COOKIE_SECURE=true
+JWT_REFRESH_COOKIE_SAME_SITE=Lax
+UPLOAD_STORAGE_TYPE=local
+```
+
+如果使用 OSS 上传，还需要配置：
+
+```bash
+UPLOAD_STORAGE_TYPE=oss
+OSS_ENDPOINT=https://oss-cn-hongkong.aliyuncs.com
+OSS_INTERNAL_ENDPOINT=https://oss-cn-hongkong-internal.aliyuncs.com
+OSS_BUCKET_NAME=your-bucket
+OSS_PUBLIC_BASE_URL=https://your-bucket.oss-cn-hongkong.aliyuncs.com
+ALIYUN_OSS_ACCESS_KEY_ID=your-access-key-id
+ALIYUN_OSS_ACCESS_KEY_SECRET=your-access-key-secret
+```
+
+本地开发建议使用 `application-dev.yml`，它默认走本地上传；默认 `application.yml` 更接近线上 OSS 配置。
+
+## 管理员账号与鉴权
+
+[sql/data.sql](sql/data.sql) 内置了本地演示管理员账号：
 
 - 用户名：`admin`
 - 密码：`Admin123!`
 
-说明：
+也可以不导入演示数据，改用启动时自动创建管理员：
 
-- `sql/data.sql` 已内置该账号
-- 即便你只执行了建表脚本，项目启动时也会自动兜底创建默认管理员
-
-## 5. 上传与 OSS 说明
-
-### 5.1 存储模式
-
-当前项目支持两种上传模式：
-
-- `local`：文件保存到本地 `uploads/`
-- `oss`：文件上传到阿里云 OSS
-
-配置项位于 [application.yml](/D:/study_blog/src/main/resources/application.yml)：
-
-```yaml
-study-blog:
-  upload:
-    storage-type: oss
+```bash
+BOOTSTRAP_ADMIN_ENABLED=true
+BOOTSTRAP_ADMIN_USERNAME=admin
+BOOTSTRAP_ADMIN_PASSWORD=ChangeMe123!
+BOOTSTRAP_ADMIN_NICKNAME=Administrator
 ```
 
-### 5.2 香港地域推荐配置
+鉴权流程：
 
-如果你的 Bucket 和 ECS 都在中国香港，建议这样使用：
+1. 前端调用 `POST /api/admin/auth/login` 提交用户名和密码。
+2. 后端校验 `sys_user`，返回短期 access token，并写入 HttpOnly refresh cookie。
+3. 后台接口使用 `Authorization: Bearer {token}`。
+4. access token 过期后，前端调用 `POST /api/admin/auth/refresh`，后端轮换 refresh token 并返回新的 access token。
+5. `POST /api/admin/auth/logout` 会撤销当前 refresh token family 并清理 cookie。
 
-- 本地开发：`use-internal-endpoint: false`
-- 香港 ECS 部署：`use-internal-endpoint: true`
+refresh token 表已经包含在 [sql/schema.sql](sql/schema.sql) 中，不再需要单独执行旧的鉴权升级脚本。
 
-原因是：
+## 接口入口
 
-- 本地电脑无法访问 OSS 内网地址
-- 同地域 ECS 走 OSS 内网地址更合适
+- 公开接口：`/api/public/**`
+- 后台接口：`/api/admin/**`
+- 后台登录：`POST /api/admin/auth/login`
+- 后台刷新：`POST /api/admin/auth/refresh`
+- 文件上传：`POST /api/admin/upload`
 
-### 5.3 uploaded_file 表字段说明
+更完整的前后端对接说明维护在 [frontend/docs/backend-api.md](frontend/docs/backend-api.md)。
 
-`uploaded_file` 表中的两个字段现在这样理解：
+## 上传与媒体库
 
-- `file_path`
-  - 本地模式：本地存储路径
-  - OSS 模式：OSS Object Key，例如 `blog/upload/2026/04/15/abc123.png`
-- `file_url`
-  - 对外访问地址，例如 `https://myblogbucket.oss-cn-hongkong.aliyuncs.com/blog/upload/2026/04/15/abc123.png`
+`uploaded_file` 表保存文件元信息：
 
-这也是为什么接入 OSS 后仍然保留数据库落库：
+- `file_path`：本地存储路径或 OSS Object Key。
+- `file_url`：对外访问 URL，前端展示图片时优先使用这个字段。
 
-- OSS 负责保存文件本体
-- MySQL 负责保存文件元信息、访问地址和后续业务关联
+本地模式会把文件保存到 `uploads/` 并通过配置的 `url-prefix` 暴露；OSS 模式会把文件上传到 bucket，数据库仍只保存元信息和访问地址。
 
-## 6. 接口前缀
+## 前端与部署文档
 
-公开接口：
+- 前端项目说明：[frontend/README.md](frontend/README.md)
+- 低 IO 前端部署：[frontend/docs/frontend-low-io-deploy.md](frontend/docs/frontend-low-io-deploy.md)
+- 接口对接文档：[frontend/docs/backend-api.md](frontend/docs/backend-api.md)
 
-- `/api/public/**`
+线上部署时，如果前端和后端共用同一个域名，建议在 Nginx 中把 `/api/` 代理到后端，把其他路径代理到 Next.js 前端。
 
-后台接口：
+## 验证建议
 
-- `/api/admin/**`
+启动后优先验证这几个路径：
 
-## 7. 已实现的核心设计
-
-- 统一返回结构：`code / message / data`
-- 统一分页结构：`total / pageNum / pageSize / list`
-- 全局异常处理
-- 参数校验
-- JWT 登录鉴权
-- Redis token 黑名单
-- MyBatis-Plus 分页与逻辑删除
-- CORS 允许本地前端联调
-- 支持本地上传与阿里云 OSS 上传
-- 首页聚合接口，便于前端一次请求拿首页所需数据
-
-## 8. 本地或服务器验证建议
-
-启动后可以优先验证这些流程：
-
-1. 访问 `doc.html`，确认接口文档可打开
-2. 调用 `POST /api/admin/auth/login` 获取 token
-3. 使用 token 调用 `GET /api/admin/auth/me`
-4. 调用 `GET /api/public/home` 查看首页聚合数据
-5. 调用 `POST /api/admin/upload` 测试文件上传
-
-## 9. 已删除的 Docker 相关内容
-
-本项目已移除 Docker 运行方式，删除内容如下：
-
-- 根目录文件 `docker-compose.yml`
-- README 中关于 `docker-compose up -d` 的启动说明
-- README 中“通过 Docker 自动启动 MySQL / Redis”的描述
-
-说明：
-
-- 项目代码本身没有依赖 Docker 才能运行
-- 现在默认采用“手动安装 MySQL 和 Redis”的运行方式
-- 更适合直接部署到云服务器并自行管理环境
-
-## 10. 当前版本说明
-
-这是第一版 MVP，重点已经放在：
-
-- 数据库设计
-- 后端接口
-- 鉴权
-- 后台管理
-- 本地和 OSS 双存储支持
-
-适合你下一步直接接前端，或者继续往评论、统计、SEO、缓存和发布流程上扩展。
+1. `GET /api/public/home`
+2. `POST /api/admin/auth/login`
+3. `GET /api/admin/auth/me`
+4. `POST /api/admin/auth/refresh`
+5. `POST /api/admin/upload`
+6. `GET /doc.html`

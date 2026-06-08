@@ -2,7 +2,6 @@ package com.example.studyblog.controller.publicapi;
 
 import com.example.studyblog.common.api.Result;
 import com.example.studyblog.service.ArticleService;
-import com.example.studyblog.service.FriendLinkService;
 import com.example.studyblog.service.ProjectInfoService;
 import com.example.studyblog.service.ResourceCollectionService;
 import com.example.studyblog.service.SiteConfigService;
@@ -24,20 +23,17 @@ public class PublicHomeController {
     private final StudyDiaryService studyDiaryService;
     private final ProjectInfoService projectInfoService;
     private final ResourceCollectionService resourceCollectionService;
-    private final FriendLinkService friendLinkService;
 
     public PublicHomeController(SiteConfigService siteConfigService,
                                 ArticleService articleService,
                                 StudyDiaryService studyDiaryService,
                                 ProjectInfoService projectInfoService,
-                                ResourceCollectionService resourceCollectionService,
-                                FriendLinkService friendLinkService) {
+                                ResourceCollectionService resourceCollectionService) {
         this.siteConfigService = siteConfigService;
         this.articleService = articleService;
         this.studyDiaryService = studyDiaryService;
         this.projectInfoService = projectInfoService;
         this.resourceCollectionService = resourceCollectionService;
-        this.friendLinkService = friendLinkService;
     }
 
     @Operation(summary = "获取首页聚合数据")
@@ -49,7 +45,6 @@ public class PublicHomeController {
         homeVO.setLatestDiaries(studyDiaryService.getLatestPublic(5));
         homeVO.setFeaturedProjects(projectInfoService.getFeaturedList(6));
         homeVO.setResourceCollections(resourceCollectionService.getPublicCollections(false));
-        homeVO.setFriendLinks(friendLinkService.getApprovedList());
         return Result.success(homeVO);
     }
 }

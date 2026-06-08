@@ -51,13 +51,6 @@ INSERT INTO `article_tag_rel` VALUES (5, 3, 3, '2026-04-08 20:00:00', '2026-04-0
 INSERT INTO `article_tag_rel` VALUES (6, 3, 4, '2026-04-08 20:00:00', '2026-04-08 20:00:00', 0);
 
 -- ----------------------------
--- Records of friend_link
--- ----------------------------
-INSERT INTO `friend_link` VALUES (1, '代码札记', 'https://example.com/code-notes', NULL, '记录后端学习与源码阅读的个人博客。', 'approved', 1, '2026-04-01 13:00:00', '2026-04-01 13:00:00', 0);
-INSERT INTO `friend_link` VALUES (2, '数据库小册', 'https://example.com/db-handbook', NULL, '偏数据库与 SQL 优化方向的技术站点。', 'approved', 2, '2026-04-01 13:10:00', '2026-04-01 13:10:00', 0);
-INSERT INTO `friend_link` VALUES (3, '前端实验室', 'https://example.com/frontend-lab', NULL, '准备联动做前后端分离练习。', 'pending', 3, '2026-04-01 13:20:00', '2026-04-01 13:20:00', 0);
-
--- ----------------------------
 -- Records of project_info
 -- ----------------------------
 INSERT INTO `project_info` VALUES (1, 'Study Blog API', 'study-blog-api', '个人学习博客后端 MVP，支持文章、日记、项目、资源和后台管理。', '# Study Blog API\n\n一个适合个人二次开发的博客后端。', 'Java 17, Spring Boot 3, MyBatis-Plus, MySQL, Redis', 'https://github.com/example/study-blog-api', NULL, NULL, '2026-03-20', '2026-04-10', 'completed', 1, 1, '2026-04-01 18:00:00', '2026-04-10 18:00:00', 0);
