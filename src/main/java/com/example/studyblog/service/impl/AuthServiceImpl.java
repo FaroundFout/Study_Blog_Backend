@@ -20,6 +20,7 @@ import com.example.studyblog.vo.auth.AuthSessionResult;
 import com.example.studyblog.vo.auth.LoginVO;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -48,10 +49,11 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public AuthSessionResult login(LoginRequest request, String ipAddress, String userAgent) {
         SysUser user = sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
                 .eq(SysUser::getUsername, request.getUsername())
-                .last("limit 1"));
+                .last("limit 1 for update"));
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new BusinessException("Invalid username or password.");
         }
@@ -63,6 +65,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class, noRollbackFor = UnauthorizedException.class)
     public AuthSessionResult refresh(String refreshToken, String ipAddress, String userAgent) {
         RefreshTokenUtil.RefreshTokenValue parsedToken = RefreshTokenUtil.parse(refreshToken);
         if (parsedToken == null) {
@@ -72,6 +75,16 @@ public class AuthServiceImpl implements AuthService {
         SysUserRefreshToken storedToken = sysUserRefreshTokenMapper.selectOne(new LambdaQueryWrapper<SysUserRefreshToken>()
                 .eq(SysUserRefreshToken::getTokenId, parsedToken.tokenId())
                 .last("limit 1"));
+        if (storedToken == null) {
+            throw new UnauthorizedException("Refresh token is invalid.");
+        }
+
+        // Serialize session issuance with password changes. Re-read the token with
+        // a current/locking read after waiting, rather than using a stale snapshot.
+        SysUser user = requireActiveUserForUpdate(storedToken.getUserId());
+        storedToken = sysUserRefreshTokenMapper.selectOne(new LambdaQueryWrapper<SysUserRefreshToken>()
+                .eq(SysUserRefreshToken::getTokenId, parsedToken.tokenId())
+                .last("limit 1 for update"));
         if (storedToken == null) {
             throw new UnauthorizedException("Refresh token is invalid.");
         }
@@ -93,7 +106,6 @@ public class AuthServiceImpl implements AuthService {
             throw new UnauthorizedException("Refresh token is invalid.");
         }
 
-        SysUser user = requireActiveUser(storedToken.getUserId());
         RefreshTokenUtil.RefreshTokenValue nextRefreshToken = RefreshTokenUtil.generate();
         insertRefreshToken(user.getId(), storedToken.getFamilyId(), nextRefreshToken, ipAddress, userAgent);
         revokeStoredToken(storedToken.getId(), "ROTATED", nextRefreshToken.tokenId(), now);
@@ -133,20 +145,14 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void changePassword(ChangePasswordRequest request, String accessToken, String refreshToken) {
         Long userId = LoginUserContext.getUserId();
         if (userId == null) {
             throw new UnauthorizedException("Not logged in.");
         }
 
-        SysUser user = sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
-                .eq(SysUser::getId, userId)
-                .eq(SysUser::getStatus, 1)
-                .last("limit 1"));
-
-        if (user == null) {
-            throw new UnauthorizedException("The current user does not exist or is disabled.");
-        }
+        SysUser user = requireActiveUserForUpdate(userId);
 
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
             throw new BusinessException("Old password is incorrect.");
@@ -166,11 +172,20 @@ public class AuthServiceImpl implements AuthService {
 
         String encodedPassword = passwordEncoder.encode(request.getNewPassword());
 
-        sysUserMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+        int updated = sysUserMapper.update(null, new LambdaUpdateWrapper<SysUser>()
                 .eq(SysUser::getId, userId)
                 .set(SysUser::getPassword, encodedPassword));
+        if (updated != 1) {
+            throw new BusinessException("Failed to update password.");
+        }
 
-        logout(accessToken, refreshToken);
+        LocalDateTime now = LocalDateTime.now();
+        sysUserRefreshTokenMapper.update(null, new LambdaUpdateWrapper<SysUserRefreshToken>()
+                .eq(SysUserRefreshToken::getUserId, userId)
+                .isNull(SysUserRefreshToken::getRevokedAt)
+                .set(SysUserRefreshToken::getRevokedAt, now)
+                .set(SysUserRefreshToken::getRevokeReason, "PASSWORD_CHANGED")
+                .set(SysUserRefreshToken::getLastUsedAt, now));
     }
 
     private AuthSessionResult createLoginSession(SysUser user, String familyId, String ipAddress, String userAgent) {
@@ -238,6 +253,17 @@ public class AuthServiceImpl implements AuthService {
                 .eq(SysUser::getId, userId)
                 .eq(SysUser::getStatus, 1)
                 .last("limit 1"));
+        if (user == null) {
+            throw new UnauthorizedException("The current user does not exist or is disabled.");
+        }
+        return user;
+    }
+
+    private SysUser requireActiveUserForUpdate(Long userId) {
+        SysUser user = sysUserMapper.selectOne(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .eq(SysUser::getStatus, 1)
+                .last("limit 1 for update"));
         if (user == null) {
             throw new UnauthorizedException("The current user does not exist or is disabled.");
         }

@@ -20,5 +20,6 @@ public class SiteConfig extends BaseEntity {
     private String xiaohongshuUrl;
     private String email;
     private String aboutMeMd;
+    private String aboutPageJson;
     private String announcement;
 }

@@ -1,6 +1,7 @@
 package com.example.studyblog.dto.site;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 @Data
@@ -19,5 +20,9 @@ public class SiteConfigUpdateRequest {
     private String xiaohongshuUrl;
     private String email;
     private String aboutMeMd;
+
+    @Size(max = 20000, message = "关于页结构化配置不能超过 20000 个字符")
+    private String aboutPageJson;
+
     private String announcement;
 }

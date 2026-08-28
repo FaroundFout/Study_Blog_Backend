@@ -40,6 +40,7 @@ public class SiteConfigServiceImpl extends ServiceImpl<SiteConfigMapper, SiteCon
         entity.setXiaohongshuUrl(request.getXiaohongshuUrl());
         entity.setEmail(request.getEmail());
         entity.setAboutMeMd(request.getAboutMeMd());
+        entity.setAboutPageJson(request.getAboutPageJson());
         entity.setAnnouncement(request.getAnnouncement());
         if (entity.getId() == null) {
             save(entity);
@@ -62,6 +63,7 @@ public class SiteConfigServiceImpl extends ServiceImpl<SiteConfigMapper, SiteCon
         vo.setXiaohongshuUrl(entity.getXiaohongshuUrl());
         vo.setEmail(entity.getEmail());
         vo.setAboutMeMd(entity.getAboutMeMd());
+        vo.setAboutPageJson(entity.getAboutPageJson());
         vo.setAnnouncement(entity.getAnnouncement());
         return vo;
     }

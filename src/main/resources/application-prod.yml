@@ -1,0 +1,16 @@
+# Public OSS endpoints work from Tencent Cloud and other external networks.
+# Enable internal access only when the host can reach the bucket's Alibaba Cloud region.
+study-blog:
+  upload:
+    storage-type: ${UPLOAD_STORAGE_TYPE:oss}
+    local-path: ${UPLOAD_LOCAL_PATH:./uploads}
+    url-prefix: ${UPLOAD_URL_PREFIX:/uploads}
+  oss:
+    endpoint: ${OSS_ENDPOINT:https://oss-cn-hongkong.aliyuncs.com}
+    internal-endpoint: ${OSS_INTERNAL_ENDPOINT:}
+    bucket-name: ${OSS_BUCKET_NAME:myblogbucket}
+    public-base-url: ${OSS_PUBLIC_BASE_URL:https://myblogbucket.oss-cn-hongkong.aliyuncs.com}
+    access-key-id: ${ALIYUN_OSS_ACCESS_KEY_ID:}
+    access-key-secret: ${ALIYUN_OSS_ACCESS_KEY_SECRET:}
+    dir-prefix: ${OSS_DIR_PREFIX:blog}
+    use-internal-endpoint: ${OSS_USE_INTERNAL_ENDPOINT:false}
